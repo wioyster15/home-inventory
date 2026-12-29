@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>居家收納管家 v3（新增連動比價＋通路分析）</title>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --card: #ffffff;
+      --primary: #5e7c6a;
+      --primary-hover: #4a6454;
+      --primary-light: #edf2ee;
+      --accent: #d97757;
+      --text: #2d3430;
+      --muted: #6e7872;
+      --border: #e2e6e3;
+      --danger: #c84b4b;
+      --danger-bg: #fdecec;
+      --warning-bg: #fff8e6;
+      --warning-text: #946200;
+      --success-bg: #e7f6ec;
+      --success-text: #1f7a3f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 56px; }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.25rem; color: var(--primary); }
+    .brand span { font-size: 0.78rem; color: var(--muted); background: var(--primary-light); padding: 3px 8px; border-radius: 12px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    button:hover { background: #f0f2f1; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { color: var(--danger); border-color: #f0c2c2; }
+    button.danger:hover { background: var(--danger-bg); }
+    .tabs {
+      max-width: 1120px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 10px 10px 0 0;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      background: #eceae4;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      border-color: var(--border);
+      position: relative;
+      top: 1px;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0 12px 12px 12px;
+      padding: 20px;
+    }
+    .panel.active { display: block; }
+    .status-bar {
+      background: #f9faf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #bbb; }
+    .status-dot.connected { background: #3b9c5c; }
+    .status-dot.error { background: var(--danger); }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-card .label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-card .value { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+    .stat-card .value.warn { color: var(--accent); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .item-card.low-stock { border-left: 4px solid var(--accent); }
+    .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .item-title { font-size: 1.03rem; font-weight: 700; }
+    .badges { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: var(--primary-light);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .badge.warn { background: var(--warning-bg); color: var(--warning-text); }
+    .badge.best { background: var(--success-bg); color: var(--success-text); font-weight: 600; }
+    .badge.high { background: var(--danger-bg); color: var(--danger); }
+    .item-meta { font-size: 0.84rem; color: var(--muted); line-height: 1.6; }
+    .item-meta strong { color: var(--text); }
+    .price-hint {
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #f5f7f5;
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .qty-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .qty-ctrl button { width: 28px; height: 28px; padding: 0; font-weight: bold; }
+    .qty-num { font-size: 1rem; font-weight: 700; min-width: 24px; text-align: center; }
+    .card-actions { display: flex; gap: 6px; }
+    .card-actions button { padding: 4px 9px; font-size: 0.78rem; }
+    .empty { text-align: center; padding: 42px 16px; color: var(--muted); background: #faf9f6; border-radius: 10px; border: 1px dashed var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: left; }
+    th { background: #f4f6f4; color: var(--primary); font-weight: 600; white-space: nowrap; }
+    tr.best-row { background: var(--success-bg); }
+    .table-wrap { overflow-x: auto; }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 14px; color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.83rem; font-weight: 600; color: var(--text); }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .help-text { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-size: 0.86rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 60;
+    }
+    .loading-overlay.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>居家收納管家</h1>
+      <span>v3 連動比價＋通路分析</span>
+    </div>
+    <div class="header-actions">
+      <button onclick="openSettings()">⚙️ 連線設定</button>
+      <button onclick="loadItems()">🔄 重新整理</button>
+      <button class="primary" onclick="openItemModal()">＋ 新增物品</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('inventory', this)">📦 庫存與位置</button>
+    <button class="tab-btn" onclick="switchTab('history', this)">📊 歷史最低價比對</button>
+    <button class="tab-btn" onclick="switchTab('compare', this)">🛒 通路比價計算機</button>
+    <button class="tab-btn" onclick="switchTab('analytics', this)">📈 通路分析</button>
+  </div>
+
+  <main>
+    <!-- 分頁 1：庫存與位置 -->
+    <section id="tab-inventory" class="panel active">
+      <div class="status-bar">
+        <div>
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">尚未設定 Google Apps Script 網址</span>
+        </div>
+        <div id="syncInfo" style="color: var(--muted); font-size: 0.8rem;"></div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="label">紀錄總筆數</div>
+          <div class="value" id="statCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">庫存總件數</div>
+          <div class="value" id="statQty">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">庫存總價值 (NT$)</div>
+          <div class="value" id="statValue">$0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">低庫存提醒</div>
+          <div class="value warn" id="statLow">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="搜尋物品名稱、收納位置或備註（通路）..." oninput="renderInventory()" />
+        <select id="spaceFilter" onchange="renderInventory()">
+          <option value="">所有空間</option>
+        </select>
+        <select id="catFilter" onchange="renderInventory()">
+          <option value="">所有分類</option>
+        </select>
+      </div>
+
+      <div id="itemGrid" class="grid"></div>
+    </section>
+
+    <!-- 分頁 2：歷史最低價比對（自動從 Google 試算表購買紀錄彙整） -->
+    <section id="tab-history" class="panel">
+      <p class="help-text" style="margin-bottom: 14px;">
+        只要每次購買時「物品名稱」填寫一致（例如都叫 <strong>抽取式衛生紙</strong>），系統就會自動從 Google 試算表的紀錄算出<strong>歷史最低價、最高價與平均單價</strong>，幫您一眼看出有沒有買貴！
+      </p>
+      <div class="toolbar">
+        <input type="text" id="histSearch" placeholder="搜尋物品名稱..." oninput="renderHistory()" />
+      </div>
+      <div class="table-wrap">
+        <table id="histTable">
+          <thead>
+            <tr>
+              <th>物品名稱</th>
+              <th>購買次數</th>
+              <th>最新單價</th>
+              <th>歷史最低價</th>
+              <th>歷史最高價</th>
+              <th>平均單價</th>
+              <th>狀態 / 備註(通路)</th>
+            </tr>
+          </thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 分頁 3：通路比價計算機（買前查價，自動算每單位單價） -->
+    <section id="tab-compare" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <p class="help-text" style="margin:0;">
+          買前先比價！輸入不同通路的<strong>總價與容量/數量</strong>（例如 100 抽、1200 ml），系統會自動換算<strong>每單位單價</strong>並標出綠色最划算選項（此區資料暫存在瀏覽器，隨時打開都能查）。
+        </p>
+        <button class="primary" onclick="openCompareModal()">＋ 新增比價項目</button>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="compSearch" placeholder="搜尋要比較的商品名稱..." oninput="renderCompare()" />
+        <button class="danger" onclick="clearCompare()">清空比價清單</button>
+      </div>
+      <div id="compareContainer"></div>
+    </section>
+
+    <!-- 分頁 4：通路分析（與庫存＆比價連動） -->
+    <section id="tab-analytics" class="panel">
+      <div class="summary-grid" id="analyticsStats"></div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
+        <div>
+          <h3 style="font-size:1rem; color:var(--primary); margin-bottom:8px;">🏪 各通路消費與比價表現</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>通路</th>
+                  <th>庫存筆數</th>
+                  <th>庫存金額</th>
+                  <th>比價最划算次數</th>
+                  <th>平均每單位價</th>
+                </tr>
+              </thead>
+              <tbody id="storeAnalysisBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:1rem; color:var(--primary); margin-bottom:8px;">💡 採購與比價建議</h3>
+          <div id="analyticsInsights" class="grid" style="grid-template-columns: 1fr;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 連線設定 Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h2>⚙️ 連線 Google 試算表</h2>
+      <div class="form-group">
+        <label>Google Apps Script 網頁應用程式網址</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        <p class="help-text">
+          貼上您在 Apps Script 點選「部署 → 網頁應用程式」後複製的網址（結尾通常為 <code>/exec</code>）。
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeModal('settingsModal')">取消</button>
+        <button class="primary" onclick="saveSettings()">儲存並連線</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增 / 編輯物品 Modal -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal">
+      <h2 id="itemModalTitle">新增物品</h2>
+      <form id="itemForm" onsubmit="saveItem(event)">
+        <input type="hidden" id="itemId" />
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>物品名稱 *（名稱一致即可自動比對歷史最低價）</label>
+            <input type="text" id="fName" required placeholder="例如：抽取式衛生紙" />
+          </div>
+          <div class="form-group">
+            <label>分類</label>
+            <input type="text" id="fCat" placeholder="例如：耗材與備品" />
+          </div>
+          <div class="form-group">
+            <label>空間</label>
+            <input type="text" id="fSpace" placeholder="例如：儲藏室" />
+          </div>
+          <div class="form-group full">
+            <label>收納位置</label>
+            <input type="text" id="fLoc" placeholder="例如：A1 層架 / 上層藍箱" />
+          </div>
+          <div class="form-group">
+            <label>數量</label>
+            <input type="number" id="fQty" min="0" value="1" />
+          </div>
+          <div class="form-group">
+            <label>安全庫存（低於此數提醒）</label>
+            <input type="number" id="fSafe" min="0" value="1" />
+          </div>
+          <div class="form-group">
+            <label>購買通路</label>
+            <input type="text" id="fStore" list="storeSuggestions" placeholder="例如：全聯、好市多、momo" />
+            <datalist id="storeSuggestions"></datalist>
+          </div>
+          <div class="form-group">
+            <label>單價 (NT$)</label>
+            <input type="number" id="fPrice" min="0" step="0.01" value="0" />
+          </div>
+          <div class="form-group">
+            <label>單件容量/數量（選填）</label>
+            <input type="number" id="fAmount" min="0" step="0.01" placeholder="例如：1200" />
+          </div>
+          <div class="form-group">
+            <label>容量單位</label>
+            <select id="fUnit">
+              <option value="個">個</option>
+              <option value="抽">抽</option>
+              <option value="包">包</option>
+              <option value="ml">ml</option>
+              <option value="g">g</option>
+              <option value="顆">顆</option>
+              <option value="公升">公升</option>
+              <option value="公斤">公斤</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>購買日期</label>
+            <input type="date" id="fBuyDate" />
+          </div>
+          <div class="form-group">
+            <label>到期日（選填）</label>
+            <input type="date" id="fExpDate" />
+          </div>
+          <div class="form-group full">
+            <label>備註</label>
+            <textarea id="fNote" rows="2" placeholder="例如：特價購入、含運費"></textarea>
+          </div>
+          <div class="form-group full" style="background:#f4f7f5; padding:10px; border-radius:8px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0;">
+              <input type="checkbox" id="fSyncCompare" checked />
+              <span>儲存時自動連動寫入「通路比價計算機」並更新通路分析</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('itemModal')">取消</button>
+          <button type="submit" class="primary">儲存到試算表</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增通路比價 Modal -->
+  <div class="modal-backdrop" id="compareModal">
+    <div class="modal">
+      <h2>🛒 新增通路比價</h2>
+      <form id="compareForm" onsubmit="saveCompareItem(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>商品名稱 *</label>
+            <input type="text" id="cName" required placeholder="例如：五月花抽取式衛生紙" />
+          </div>
+          <div class="form-group">
+            <label>通路 / 商家 *</label>
+            <input type="text" id="cStore" list="storeSuggestions" required placeholder="例如：全聯、好市多、momo" />
+          </div>
+          <div class="form-group">
+            <label>總價 (NT$) *</label>
+            <input type="number" id="cPrice" min="0.01" step="0.01" required placeholder="例如：299" />
+          </div>
+          <div class="form-group">
+            <label>總容量 / 數量 *</label>
+            <input type="number" id="cAmount" min="0.01" step="0.01" required placeholder="例如：1200" />
+          </div>
+          <div class="form-group">
+            <label>單位</label>
+            <select id="cUnit">
+              <option value="抽">抽</option>
+              <option value="包">包</option>
+              <option value="個">個</option>
+              <option value="ml">ml</option>
+              <option value="g">g</option>
+              <option value="顆">顆</option>
+              <option value="公升">公升</option>
+              <option value="公斤">公斤</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>備註</label>
+            <input type="text" id="cNote" placeholder="例如：含運價、需買2組" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('compareModal')">取消</button>
+          <button type="submit" class="primary">加入比較</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingToast">同步 Google 試算表中...</div>
+
+  <script>
+    const GAS_KEY = 'home_inventory_gas_url';
+    const COMP_KEY = 'home_inventory_compare_list';
+    let items = [];
+    let compareList = JSON.parse(localStorage.getItem(COMP_KEY) || '[]');
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + tabName).classList.add('active');
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'compare') renderCompare();
+      if (tabName === 'analytics') renderAnalytics();
+    }
+
+    function getGasUrl() {
+      return localStorage.getItem(GAS_KEY) || '';
+    }
+
+    function setLoading(show, text = '同步 Google 試算表中...') {
+      const el = document.getElementById('loadingToast');
+      el.textContent = text;
+      el.classList.toggle('show', show);
+    }
+
+    function setStatus(state, text) {
+      document.getElementById('statusDot').className = 'status-dot ' + state;
+      document.getElementById('statusText').textContent = text;
+    }
+
+    function openSettings() {
+      document.getElementById('gasUrlInput').value = getGasUrl();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function saveSettings() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      if (!url) return alert('請輸入網址');
+      localStorage.setItem(GAS_KEY, url);
+      closeModal('settingsModal');
+      await loadItems();
+    }
+
+    async function loadItems() {
+      const url = getGasUrl();
+      if (!url) {
+        setStatus('', '尚未設定 Google Apps Script 網址（請點右上角「連線設定」）');
+        items = [];
+        renderInventory();
+        renderHistory();
+        return;
+      }
+      setLoading(true, '讀取 Google 試算表中...');
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === 'success') {
+          items = json.data || [];
+          setStatus('connected', '已連線 Google 試算表');
+          document.getElementById('syncInfo').textContent = '最後更新：' + new Date().toLocaleTimeString();
+          updateFilters();
+          renderInventory();
+          renderHistory();
+        } else {
+          throw new Error(json.message || '讀取失敗');
+        }
+      } catch (err) {
+        setStatus('error', '連線失敗，請檢查網址或 Apps Script 部署權限（需設為「所有人」）');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function callPost(payload) {
+      const url = getGasUrl();
+      if (!url) {
+        openSettings();
+        return false;
+      }
+      setLoading(true, '寫入 Google 試算表中...');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'success') return true;
+        alert('操作失敗：' + (json.message || '未知錯誤'));
+        return false;
+      } catch (err) {
+        alert('連線錯誤，請確認 Apps Script 網址與權限');
+        console.error(err);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function updateFilters() {
+      const spaceSel = document.getElementById('spaceFilter');
+      const catSel = document.getElementById('catFilter');
+      const curSpace = spaceSel.value;
+      const curCat = catSel.value;
+      const spaces = [...new Set(items.map(i => i['空間']).filter(Boolean))];
+      const cats = [...new Set(items.map(i => i['分類']).filter(Boolean))];
+
+      spaceSel.innerHTML = '<option value="">所有空間</option>' + spaces.map(s => `<option value="${s}">${s}</option>`).join('');
+      catSel.innerHTML = '<option value="">所有分類</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      spaceSel.value = curSpace;
+      catSel.value = curCat;
+    }
+
+    function buildPriceStats() {
+      const stats = {};
+      items.forEach(i => {
+        const name = String(i['名稱'] || '').trim();
+        const price = Number(i['單價']) || 0;
+        if (!name || price <= 0) return;
+        if (!stats[name]) stats[name] = [];
+        stats[name].push({
+          price,
+          date: formatDate(i['購買日期']),
+          note: i['備註'] || ''
+        });
+      });
+      return stats;
+    }
+
+    function renderInventory() {
+      const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sp = document.getElementById('spaceFilter').value;
+      const ct = document.getElementById('catFilter').value;
+      const priceStats = buildPriceStats();
+
+      const filtered = items.filter(i => {
+        if (sp && i['空間'] !== sp) return false;
+        if (ct && i['分類'] !== ct) return false;
+        if (kw) {
+          const text = `${i['名稱'] || ''} ${i['收納位置'] || ''} ${i['備註'] || ''} ${i['分類'] || ''} ${i['空間'] || ''}`.toLowerCase();
+          if (!text.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const totalQty = items.reduce((s, i) => s + (Number(i['數量']) || 0), 0);
+      const totalVal = items.reduce((s, i) => s + (Number(i['數量']) || 0) * (Number(i['單價']) || 0), 0);
+      const lowCount = items.filter(i => (Number(i['數量']) || 0) <= (Number(i['安全庫存']) || 0) && Number(i['安全庫存']) > 0).length;
+
+      document.getElementById('statCount').textContent = items.length;
+      document.getElementById('statQty').textContent = totalQty;
+      document.getElementById('statValue').textContent = '$' + totalVal.toLocaleString();
+      document.getElementById('statLow').textContent = lowCount;
+
+      const grid = document.getElementById('itemGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty" style="grid-column: 1 / -1;">${getGasUrl() ? '目前沒有符合條件的物品' : '請先點擊右上角「⚙️ 連線設定」貼上您的 Google Apps Script 網址'}</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const qty = Number(item['數量']) || 0;
+        const safe = Number(item['安全庫存']) || 0;
+        const isLow = safe > 0 && qty <= safe;
+        const price = Number(item['單價']) || 0;
+        const name = String(item['名稱'] || '').trim();
+        const records = priceStats[name] || [];
+        let priceBadge = '';
+        let priceHint = '';
+
+        if (records.length >= 2 && price > 0) {
+          const minP = Math.min(...records.map(r => r.price));
+          const maxP = Math.max(...records.map(r => r.price));
+          const avgP = records.reduce((s, r) => s + r.price, 0) / records.length;
+          if (price <= minP) {
+            priceBadge = `<span class="badge best">🎉 歷史最低價</span>`;
+          } else if (price > avgP) {
+            priceBadge = `<span class="badge high">比均價貴 $${Math.round(price - avgP)}</span>`;
+          }
+          priceHint = `<div class="price-hint">📊 共 ${records.length} 筆紀錄｜最低 <strong>$${minP}</strong>・最高 $${maxP}・均價 $${Math.round(avgP)}</div>`;
+        }
+
+        return `
+          <div class="item-card ${isLow ? 'low-stock' : ''}">
+            <div class="item-header">
+              <div class="item-title">${escapeHtml(name)}</div>
+              <div class="badges">
+                ${priceBadge}
+                <span class="badge ${isLow ? 'warn' : ''}">${isLow ? '庫存偏低' : escapeHtml(item['分類'] || '未分類')}</span>
+              </div>
+            </div>
+            <div class="item-meta">
+              <div><strong>空間：</strong>${escapeHtml(item['空間'] || '-')} ｜ <strong>位置：</strong>${escapeHtml(item['收納位置'] || '-')}</div>
+              <div><strong>單價：</strong>NT$ ${price.toLocaleString()} ｜ <strong>購買：</strong>${escapeHtml(formatDate(item['購買日期']) || '-')}</div>
+              ${item['到期日'] ? `<div><strong>到期日：</strong>${escapeHtml(formatDate(item['到期日']))}</div>` : ''}
+              ${item['備註'] ? `<div><strong>備註：</strong>${escapeHtml(item['備註'])}</div>` : ''}
+            </div>
+            ${priceHint}
+            <div class="qty-row">
+              <div class="qty-ctrl">
+                <button onclick="changeQty('${item.id}', -1)">-</button>
+                <span class="qty-num">${qty}</span>
+                <button onclick="changeQty('${item.id}', 1)">+</button>
+              </div>
+              <div class="card-actions">
+                <button onclick="editItem('${item.id}')">編輯</button>
+                <button class="danger" onclick="deleteItem('${item.id}')">刪除</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const kw = document.getElementById('histSearch').value.trim().toLowerCase();
+      const priceStats = buildPriceStats();
+      const body = document.getElementById('histBody');
+      const names = Object.keys(priceStats).filter(n => !kw || n.toLowerCase().includes(kw));
+
+      if (!names.length) {
+        body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:24px;">尚無可比對的價格紀錄</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = names.map(name => {
+        const recs = [...priceStats[name]].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        const latest = recs[0];
+        const minP = Math.min(...recs.map(r => r.price));
+        const maxP = Math.max(...recs.map(r => r.price));
+        const avgP = Math.round(recs.reduce((s, r) => s + r.price, 0) / recs.length);
+        let status = '-';
+        if (recs.length === 1) status = `<span class="badge">單筆紀錄</span>`;
+        else if (latest.price <= minP) status = `<span class="badge best">🎉 目前最低價</span>`;
+        else status = `<span class="badge high">比最低貴 $${Math.round(latest.price - minP)}</span>`;
+        const notes = [...new Set(recs.map(r => r.note).filter(Boolean))].join(' / ');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(name)}</strong></td>
+            <td>${recs.length} 次</td>
+            <td>$${latest.price}</td>
+            <td style="color:var(--success-text); font-weight:700;">$${minP}</td>
+            <td>$${maxP}</td>
+            <td>$${avgP}</td>
+            <td>${status} ${notes ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">${escapeHtml(notes)}</div>` : ''}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCompareModal() {
+      document.getElementById('compareForm').reset();
+      document.getElementById('compareModal').classList.add('open');
+    }
+
+    function saveCompareItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('cName').value.trim();
+      const store = document.getElementById('cStore').value.trim();
+      const price = Number(document.getElementById('cPrice').value);
+      const amount = Number(document.getElementById('cAmount').value);
+      const unit = document.getElementById('cUnit').value;
+      const note = document.getElementById('cNote').value.trim();
+      compareList.push({
+        id: 'cmp_' + Date.now(),
+        name, store, price, amount, unit, note,
+        unitPrice: price / amount
+      });
+      localStorage.setItem(COMP_KEY, JSON.stringify(compareList));
+      closeModal('compareModal');
+      renderCompare();
+      renderAnalytics();
+    }
+
+    function deleteCompare(id) {
+      compareList = compareList.filter(c => c.id !== id);
+      localStorage.setItem(COMP_KEY, JSON.stringify(compareList));
+      renderCompare();
+    }
+
+    function clearCompare() {
+      if (!confirm('確定要清空全部比價清單嗎？')) return;
+      compareList = [];
+      localStorage.setItem(COMP_KEY, JSON.stringify(compareList));
+      renderCompare();
+    }
+
+    function renderCompare() {
+      const kw = document.getElementById('compSearch').value.trim().toLowerCase();
+      const container = document.getElementById('compareContainer');
+      const filtered = compareList.filter(c => !kw || c.name.toLowerCase().includes(kw) || c.store.toLowerCase().includes(kw));
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty">目前沒有比價項目，點選右上角「＋ 新增通路比價」即可開始比較！</div>`;
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(c => {
+        if (!groups[c.name]) groups[c.name] = [];
+        groups[c.name].push(c);
+      });
+
+      container.innerHTML = Object.keys(groups).map(name => {
+        const rows = [...groups[name]].sort((a, b) => a.unitPrice - b.unitPrice);
+        const bestUnit = rows[0].unitPrice;
+        return `
+          <div style="margin-bottom: 20px;">
+            <h3 style="font-size:1rem; color:var(--primary); margin-bottom:6px;">${escapeHtml(name)}</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>通路</th>
+                    <th>總價</th>
+                    <th>容量/數量</th>
+                    <th>換算每單位單價</th>
+                    <th>備註</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map(r => {
+                    const isBest = r.unitPrice <= bestUnit + 0.0001;
+                    return `
+                      <tr class="${isBest ? 'best-row' : ''}">
+                        <td><strong>${escapeHtml(r.store)}</strong> ${isBest ? '<span class="badge best">最划算</span>' : ''}</td>
+                        <td>$${r.price}</td>
+                        <td>${r.amount} ${escapeHtml(r.unit)}</td>
+                        <td style="font-weight:700;">$${r.unitPrice.toFixed(3)} / ${escapeHtml(r.unit)}</td>
+                        <td>${escapeHtml(r.note || '-')}</td>
+                        <td><button class="danger" style="padding:3px 8px; font-size:0.78rem;" onclick="deleteCompare('${r.id}')">刪除</button></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function formatDate(val) {
+      if (!val) return '';
+      return String(val).split('T')[0];
+    }
+
+    function openItemModal(item = null) {
+      document.getElementById('itemModalTitle').textContent = item ? '編輯物品' : '新增物品';
+      document.getElementById('itemId').value = item ? item.id : '';
+      document.getElementById('fName').value = item ? (item['名稱'] || '') : '';
+      document.getElementById('fCat').value = item ? (item['分類'] || '') : '';
+      document.getElementById('fSpace').value = item ? (item['空間'] || '') : '';
+      document.getElementById('fLoc').value = item ? (item['收納位置'] || '') : '';
+      document.getElementById('fQty').value = item ? (Number(item['數量']) || 0) : 1;
+      document.getElementById('fSafe').value = item ? (Number(item['安全庫存']) || 0) : 1;
+      populateStoreSuggestions();
+      document.getElementById('fStore').value = item ? extractStore(item) : '';
+      document.getElementById('fPrice').value = item ? (Number(item['單價']) || 0) : 0;
+      document.getElementById('fAmount').value = item && item._amount ? item._amount : '';
+      document.getElementById('fUnit').value = (item && item._unit) || '個';
+      document.getElementById('fBuyDate').value = item ? formatDate(item['購買日期']) : '';
+      document.getElementById('fExpDate').value = item ? formatDate(item['到期日']) : '';
+      document.getElementById('fNote').value = item ? (item['備註'] || '') : '';
+      document.getElementById('fSyncCompare').checked = true;
+      document.getElementById('itemModal').classList.add('open');
+    }
+
+    function editItem(id) {
+      const item = items.find(i => String(i.id) === String(id));
+      if (item) openItemModal(item);
+    }
+
+    function extractStore(item) {
+      const note = String(item['備註'] || '');
+      const match = note.match(/通路[：:]\s*([^｜|／/\s,]+)/);
+      if (match) return match[1].trim();
+      const known = ['全聯', '好市多', 'Costco', 'momo', '蝦皮', '家樂福', '大潤發', '寶雅', '康是美', '屈臣氏', 'IKEA', '小北'];
+      for (const k of known) {
+        if (note.toLowerCase().includes(k.toLowerCase())) return k;
+      }
+      return '';
+    }
+
+    function populateStoreSuggestions() {
+      const dl = document.getElementById('storeSuggestions');
+      const stores = new Set(['全聯', '好市多', 'momo', '蝦皮', '家樂福', '寶雅', '康是美', 'IKEA']);
+      items.forEach(i => { const s = extractStore(i); if (s) stores.add(s); });
+      compareList.forEach(c => { if (c.store) stores.add(c.store); });
+      dl.innerHTML = [...stores].map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+    }
+
+    async function saveItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('itemId').value;
+      const name = document.getElementById('fName').value.trim();
+      const store = document.getElementById('fStore').value.trim();
+      const price = Number(document.getElementById('fPrice').value) || 0;
+      const amount = Number(document.getElementById('fAmount').value) || 0;
+      const unit = document.getElementById('fUnit').value;
+      const noteRaw = document.getElementById('fNote').value.trim();
+      const note = store && !noteRaw.includes(store)
+        ? (noteRaw ? `通路：${store}｜${noteRaw}` : `通路：${store}`)
+        : noteRaw;
+
+      const item = {
+        id: id || ('item_' + Date.now()),
+        '名稱': name,
+        '分類': document.getElementById('fCat').value.trim(),
+        '空間': document.getElementById('fSpace').value.trim(),
+        '收納位置': document.getElementById('fLoc').value.trim(),
+        '數量': Number(document.getElementById('fQty').value) || 0,
+        '安全庫存': Number(document.getElementById('fSafe').value) || 0,
+        '單價': price,
+        '購買日期': document.getElementById('fBuyDate').value,
+        '到期日': document.getElementById('fExpDate').value,
+        '備註': note
+      };
+      const ok = await callPost({ action: id ? 'update' : 'add', item });
+      if (ok) {
+        if (document.getElementById('fSyncCompare').checked && store && price > 0) {
+          const denom = amount > 0 ? amount : 1;
+          compareList.push({
+            id: 'cmp_' + Date.now(),
+            name,
+            store,
+            price,
+            amount: denom,
+            unit: amount > 0 ? unit : '件',
+            note: '由新增物品連動',
+            unitPrice: price / denom
+          });
+          localStorage.setItem(COMP_KEY, JSON.stringify(compareList));
+        }
+        closeModal('itemModal');
+        await loadItems();
+        renderCompare();
+        renderAnalytics();
+      }
+    }
+
+    async function changeQty(id, delta) {
+      const item = items.find(i => String(i.id) === String(id));
+      if (!item) return;
+      const newQty = Math.max(0, (Number(item['數量']) || 0) + delta);
+      const updated = { ...item, '數量': newQty };
+      const ok = await callPost({ action: 'update', item: updated });
+      if (ok) await loadItems();
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('確定要從 Google 試算表中刪除這筆物品嗎？')) return;
+      const ok = await callPost({ action: 'delete', id });
+      if (ok) await loadItems();
+    }
+
+    function renderAnalytics() {
+      const storeMap = {};
+      const ensureStore = (s) => {
+        const key = (s || '未標示通路').trim();
+        if (!storeMap[key]) storeMap[key] = { count: 0, value: 0, bestCount: 0, unitPrices: [] };
+        return storeMap[key];
+      };
+
+      items.forEach(i => {
+        const st = ensureStore(extractStore(i));
+        const qty = Number(i['數量']) || 0;
+        const price = Number(i['單價']) || 0;
+        st.count += 1;
+        st.value += qty * price;
+      });
+
+      const groups = {};
+      compareList.forEach(c => {
+        if (!groups[c.name]) groups[c.name] = [];
+        groups[c.name].push(c);
+        const st = ensureStore(c.store);
+        st.unitPrices.push(Number(c.unitPrice) || 0);
+      });
+      Object.values(groups).forEach(list => {
+        const minU = Math.min(...list.map(x => x.unitPrice));
+        list.forEach(x => {
+          if (x.unitPrice <= minU + 0.0001) ensureStore(x.store).bestCount += 1;
+        });
+      });
+
+      const stores = Object.entries(storeMap).sort((a, b) => b[1].value - a[1].value);
+      const totalStoreValue = stores.reduce((s, [, v]) => s + v.value, 0);
+      const topStore = stores[0] ? stores[0][0] : '-';
+      const bestStoreEntry = [...stores].sort((a, b) => b[1].bestCount - a[1].bestCount)[0];
+      const bestStore = bestStoreEntry && bestStoreEntry[1].bestCount > 0 ? bestStoreEntry[0] : '-';
+
+      document.getElementById('analyticsStats').innerHTML = `
+        <div class="stat-card"><div class="label">已追蹤通路數</div><div class="value">${stores.length}</div></div>
+        <div class="stat-card"><div class="label">累計庫存金額</div><div class="value">$${totalStoreValue.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="label">最高消費通路</div><div class="value" style="font-size:1.1rem;">${escapeHtml(topStore)}</div></div>
+        <div class="stat-card"><div class="label">比價最划算通路</div><div class="value" style="font-size:1.1rem; color:var(--success-text);">${escapeHtml(bestStore)}</div></div>
+      `;
+
+      const body = document.getElementById('storeAnalysisBody');
+      body.innerHTML = stores.length ? stores.map(([name, v]) => {
+        const avgU = v.unitPrices.length ? (v.unitPrices.reduce((a, b) => a + b, 0) / v.unitPrices.length).toFixed(2) : '-';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(name)}</strong></td>
+            <td>${v.count}</td>
+            <td>$${v.value.toLocaleString()}</td>
+            <td>${v.bestCount}</td>
+            <td>${avgU === '-' ? '-' : '$' + avgU}</td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--muted);">尚無通路資料</td></tr>`;
+
+      const priceStats = buildPriceStats();
+      const overpriced = [];
+      Object.entries(priceStats).forEach(([name, recs]) => {
+        if (recs.length < 2) return;
+        const minP = Math.min(...recs.map(r => r.price));
+        const latest = recs[recs.length - 1].price;
+        if (latest > minP) overpriced.push({ name, diff: Math.round(latest - minP), minP });
+      });
+
+      const insights = [];
+      if (bestStore !== '-') insights.push(`🏆 **${bestStore}** 在目前比價紀錄中拿下最多「最划算」，補貨可優先查看。`);
+      if (overpriced.length) {
+        const topOver = overpriced.sort((a, b) => b.diff - a.diff)[0];
+        insights.push(`⚠️ **${topOver.name}** 最新單價高於歷史最低價 **$${topOver.diff}**（最低 $${topOver.minP}），建議先比價再囤貨。`);
+      }
+      const lowItems = items.filter(i => (Number(i['數量']) || 0) <= (Number(i['安全庫存']) || 0) && Number(i['安全庫存']) > 0);
+      if (lowItems.length) {
+        insights.push(`📦 目前有 **${lowItems.length}** 項低庫存物品（如：${lowItems.slice(0, 3).map(x => x['名稱']).join('、')}），可趁特價通路補齊。`);
+      }
+      if (!insights.length) insights.push('✨ 新增物品時填寫「購買通路」與「單件容量」，系統就會自動累積通路比價與採購建議。');
+
+      document.getElementById('analyticsInsights').innerHTML = insights.map(txt =>
+        `<div class="item-card"><div class="item-meta" style="font-size:0.9rem;">${txt.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div></div>`
+      ).join('');
+    }
+
+    loadItems();
+    renderCompare();
+    renderAnalytics();
+  </script>
+</body>
+</html>
