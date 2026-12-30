@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>居家收納管家 v3.4（領用紀錄＋消耗天數）</title>
-  <style>
+  <style>updateFilters()
     :root {
       --bg: #f7f5f0;
       --card: #ffffff;
@@ -672,8 +672,8 @@
       spaceSel.value = curSpace; catSel.value = curCat;
 
       const stores = [...new Set([...items.map(i => i['備註']).filter(Boolean), ...compareList.map(c => c.store).filter(Boolean)])];
-      document.getElementById('storeSuggestions').innerHTML = stores.slice(0, 30).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
-    }
+      const storeList = document.getElementById('storeSuggestions');
+if (storeList) storeList.innerHTML = stores.slice(0, 30).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
 
     function buildPriceStats() {
       const stats = {};
