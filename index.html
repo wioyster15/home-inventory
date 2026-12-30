@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>居家收納管家 v3.4（領用紀錄＋消耗天數）</title>
+  <title>居家收納管家 v3.5（介面優化＋低庫存篩選＋到期提醒）</title>
   <style>
     :root {
       --bg: #f7f5f0;
@@ -51,12 +51,15 @@
       font-size: 0.88rem;
       font-weight: 500;
       transition: all 0.15s;
+      white-space: nowrap;
     }
     button:hover { background: #f0f2f1; }
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     button.primary:hover { background: var(--primary-hover); }
     button.consume-btn { background: #fff4ef; color: var(--accent); border-color: #f0c9ba; font-weight: 600; }
     button.consume-btn:hover { background: #ffe7dc; }
+    button.restock-btn { background: #edf5f0; color: var(--primary); border-color: #c7dcd0; font-weight: 600; }
+    button.restock-btn:hover { background: #dfede4; }
     button.danger { color: var(--danger); border-color: #f0c2c2; }
     button.danger:hover { background: var(--danger-bg); }
     .tabs {
@@ -120,7 +123,11 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
+      transition: all 0.15s;
     }
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:hover { border-color: var(--accent); background: #fff9f5; }
+    .stat-card.active-filter { border: 2px solid var(--accent); background: #fff5ee; }
     .stat-card .label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
     .stat-card .value { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
     .stat-card .value.warn { color: var(--accent); }
@@ -131,7 +138,7 @@
       margin-bottom: 16px;
       align-items: center;
     }
-    .toolbar input, .toolbar select {
+    .toolbar input[type="text"], .toolbar select {
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -139,7 +146,20 @@
       font-size: 0.9rem;
       color: var(--text);
     }
-    .toolbar input { flex: 1; min-width: 200px; }
+    .toolbar input[type="text"] { flex: 1; min-width: 200px; }
+    .filter-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text);
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -197,7 +217,8 @@
       border-top: 1px dashed var(--border);
     }
     .qty-ctrl { display: flex; align-items: center; gap: 6px; }
-    .qty-ctrl button { width: 28px; height: 28px; padding: 0; font-weight: bold; }
+    .qty-ctrl button.sq-btn { width: 30px; height: 30px; padding: 0; font-weight: bold; }
+    .qty-ctrl button.label-btn { height: 30px; padding: 0 10px; width: auto; white-space: nowrap; font-size: 0.82rem; }
     .qty-num { font-size: 1rem; font-weight: 700; min-width: 24px; text-align: center; }
     .card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .card-actions button { padding: 4px 9px; font-size: 0.78rem; }
@@ -259,11 +280,12 @@
 </head>
 <body>
   <datalist id="storeSuggestions"></datalist>
+  <datalist id="itemNameSuggestions"></datalist>
 
   <header>
     <div class="brand">
       <h1>居家收納管家</h1>
-      <span>v3.4 領用紀錄＋消耗天數</span>
+      <span>v3.5 低庫存篩選＋到期提醒</span>
     </div>
     <div class="header-actions">
       <button onclick="openSettings()">⚙️ 連線設定</button>
@@ -294,13 +316,26 @@
         <div class="stat-card"><div class="label">紀錄總筆數</div><div class="value" id="statCount">0</div></div>
         <div class="stat-card"><div class="label">庫存總件數</div><div class="value" id="statQty">0</div></div>
         <div class="stat-card"><div class="label">庫存總價值 (NT$)</div><div class="value" id="statValue">$0</div></div>
-        <div class="stat-card"><div class="label">低庫存提醒</div><div class="value warn" id="statLow">0</div></div>
+        <div class="stat-card clickable" id="lowStockCard" onclick="toggleLowStockFilter()" title="點擊篩選低庫存物品">
+          <div class="label">低庫存提醒（點我篩選）</div>
+          <div class="value warn" id="statLow">0</div>
+        </div>
       </div>
 
       <div class="toolbar">
         <input type="text" id="searchInput" placeholder="搜尋物品名稱、收納位置或備註（通路）..." oninput="renderInventory()" />
         <select id="spaceFilter" onchange="renderInventory()"><option value="">所有空間</option></select>
         <select id="catFilter" onchange="renderInventory()"><option value="">所有分類</option></select>
+        <select id="sortSelect" onchange="renderInventory()">
+          <option value="default">預設排序</option>
+          <option value="low">低庫存優先</option>
+          <option value="exp">到期日最近優先</option>
+          <option value="priceDesc">單價高到低</option>
+        </select>
+        <label class="filter-check">
+          <input type="checkbox" id="lowOnlyCheck" onchange="renderInventory()" />
+          <span>只看低庫存</span>
+        </label>
       </div>
 
       <div id="itemGrid" class="grid"></div>
@@ -444,7 +479,7 @@
       <form id="itemForm" onsubmit="saveItem(event)">
         <input type="hidden" id="itemId" />
         <div class="form-grid">
-          <div class="form-group full"><label>物品名稱 *</label><input type="text" id="fName" required /></div>
+          <div class="form-group full"><label>物品名稱 *</label><input type="text" id="fName" list="itemNameSuggestions" required /></div>
           <div class="form-group"><label>分類</label><input type="text" id="fCat" /></div>
           <div class="form-group"><label>空間</label><input type="text" id="fSpace" /></div>
           <div class="form-group full"><label>收納位置</label><input type="text" id="fLoc" /></div>
@@ -484,7 +519,7 @@
       <h2>🛒 新增通路比價</h2>
       <form id="compareForm" onsubmit="saveCompareItem(event)">
         <div class="form-grid">
-          <div class="form-group full"><label>商品名稱 *</label><input type="text" id="cName" required /></div>
+          <div class="form-group full"><label>商品名稱 *</label><input type="text" id="cName" list="itemNameSuggestions" required /></div>
           <div class="form-group"><label>通路 / 商家 *</label><input type="text" id="cStore" list="storeSuggestions" required /></div>
           <div class="form-group"><label>總價 (NT$) *</label><input type="number" id="cPrice" min="0.01" step="0.01" required /></div>
           <div class="form-group"><label>總容量 / 數量 *</label><input type="number" id="cAmount" min="0.01" step="0.01" required /></div>
@@ -522,6 +557,14 @@
       if (!d) return '';
       return String(d).slice(0, 10);
     }
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const target = new Date(formatDate(dateStr) + 'T00:00:00');
+      if (isNaN(target.getTime())) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
     function switchTab(tabName, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -531,6 +574,11 @@
       if (tabName === 'history') renderHistory();
       if (tabName === 'compare') renderCompare();
       if (tabName === 'analytics') renderAnalytics();
+    }
+    function toggleLowStockFilter() {
+      const check = document.getElementById('lowOnlyCheck');
+      check.checked = !check.checked;
+      renderInventory();
     }
     function getGasUrl() { return localStorage.getItem(GAS_KEY) || ''; }
     function setLoading(show, text = '同步 Google 試算表中...') {
@@ -654,6 +702,14 @@
       if (res) await loadItems();
     }
 
+    async function quickRestockOne(id) {
+      const item = items.find(i => String(i.id) === String(id));
+      if (!item) return;
+      const updated = { ...item, '數量': (Number(item['數量']) || 0) + 1 };
+      const res = await callPost({ action: 'update', item: updated });
+      if (res) await loadItems();
+    }
+
     function updateFilters() {
       const spaceSel = document.getElementById('spaceFilter');
       const catSel = document.getElementById('catFilter');
@@ -675,6 +731,12 @@
         const stores = [...new Set([...items.map(i => i['備註']).filter(Boolean), ...compareList.map(c => c.store).filter(Boolean)])];
         storeList.innerHTML = stores.slice(0, 30).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
       }
+
+      const nameList = document.getElementById('itemNameSuggestions');
+      if (nameList) {
+        const names = [...new Set(items.map(i => i['名稱']).filter(Boolean))];
+        nameList.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+      }
     }
 
     function buildPriceStats() {
@@ -693,9 +755,20 @@
       const kw = document.getElementById('searchInput').value.trim().toLowerCase();
       const sp = document.getElementById('spaceFilter').value;
       const ct = document.getElementById('catFilter').value;
+      const lowOnly = document.getElementById('lowOnlyCheck').checked;
+      const sortMode = document.getElementById('sortSelect').value;
       const priceStats = buildPriceStats();
 
-      const filtered = items.filter(i => {
+      document.getElementById('lowStockCard').classList.toggle('active-filter', lowOnly);
+
+      const isItemLow = (i) => {
+        const qty = Number(i['數量']) || 0;
+        const safe = Number(i['安全庫存']) || 0;
+        return safe > 0 && qty <= safe;
+      };
+
+      let filtered = items.filter(i => {
+        if (lowOnly && !isItemLow(i)) return false;
         if (sp && i['空間'] !== sp) return false;
         if (ct && i['分類'] !== ct) return false;
         if (kw) {
@@ -705,9 +778,21 @@
         return true;
       });
 
+      if (sortMode === 'low') {
+        filtered.sort((a, b) => Number(isItemLow(b)) - Number(isItemLow(a)));
+      } else if (sortMode === 'exp') {
+        filtered.sort((a, b) => {
+          const da = formatDate(a['到期日']) || '9999-12-31';
+          const db = formatDate(b['到期日']) || '9999-12-31';
+          return da.localeCompare(db);
+        });
+      } else if (sortMode === 'priceDesc') {
+        filtered.sort((a, b) => (Number(b['單價']) || 0) - (Number(a['單價']) || 0));
+      }
+
       const totalQty = items.reduce((s, i) => s + (Number(i['數量']) || 0), 0);
       const totalVal = items.reduce((s, i) => s + (Number(i['數量']) || 0) * (Number(i['單價']) || 0), 0);
-      const lowCount = items.filter(i => (Number(i['數量']) || 0) <= (Number(i['安全庫存']) || 0) && Number(i['安全庫存']) > 0).length;
+      const lowCount = items.filter(isItemLow).length;
 
       document.getElementById('statCount').textContent = items.length;
       document.getElementById('statQty').textContent = totalQty;
@@ -722,8 +807,7 @@
 
       grid.innerHTML = filtered.map(item => {
         const qty = Number(item['數量']) || 0;
-        const safe = Number(item['安全庫存']) || 0;
-        const isLow = safe > 0 && qty <= safe;
+        const isLow = isItemLow(item);
         const price = Number(item['單價']) || 0;
         const name = String(item['名稱'] || '').trim();
         const records = priceStats[name] || [];
@@ -737,6 +821,11 @@
           priceHint = `<div class="price-hint">📊 共 ${records.length} 筆｜最低 <strong>$${minP}</strong>・最高 $${maxP}・均價 $${Math.round(avgP)}</div>`;
         }
 
+        const expDays = daysUntil(item['到期日']);
+        let expBadge = '';
+        if (expDays !== null && expDays <= 0) expBadge = `<span class="badge high">已過期</span>`;
+        else if (expDays !== null && expDays <= 60) expBadge = `<span class="badge warn">${expDays} 天內到期</span>`;
+
         const usage = getItemUsageSummary(item.id, name);
         const usageHint = usage
           ? `<div class="usage-hint">⏱ 上次領用：<strong>${escapeHtml(usage.lastDate || '-')}</strong>${usage.daysSinceLast !== '' && usage.daysSinceLast !== undefined ? `（距上次 ${usage.daysSinceLast} 天）` : ''}${usage.avgDays ? `｜平均每件 ${usage.avgDays} 天` : ''}</div>`
@@ -748,6 +837,7 @@
               <div class="item-title">${escapeHtml(name)}</div>
               <div class="badges">
                 ${priceBadge}
+                ${expBadge}
                 <span class="badge ${isLow ? 'warn' : ''}">${isLow ? '庫存偏低' : escapeHtml(item['分類'] || '未分類')}</span>
               </div>
             </div>
@@ -761,9 +851,10 @@
             ${usageHint}
             <div class="qty-row">
               <div class="qty-ctrl">
-                <button class="consume-btn" title="領用扣庫存並寫入紀錄" onclick="quickConsumeOne('${item.id}')">-1</button>
+                <button class="sq-btn consume-btn" title="快速領用 -1 並寫入紀錄" onclick="quickConsumeOne('${item.id}')">-1</button>
                 <span class="qty-num">${qty}</span>
-                <button onclick="openConsumeModal('${item.id}')">領用</button>
+                <button class="sq-btn restock-btn" title="快速補貨 +1" onclick="quickRestockOne('${item.id}')">+1</button>
+                <button class="label-btn" onclick="openConsumeModal('${item.id}')">領用</button>
               </div>
               <div class="card-actions">
                 <button onclick="editItem('${item.id}')">編輯</button>
