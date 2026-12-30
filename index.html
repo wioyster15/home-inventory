@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>居家收納管家 v3.4（領用紀錄＋消耗天數）</title>
-  <style>updateFilters()
+  <style>
     :root {
       --bg: #f7f5f0;
       --card: #ffffff;
@@ -258,6 +258,8 @@
   </style>
 </head>
 <body>
+  <datalist id="storeSuggestions"></datalist>
+
   <header>
     <div class="brand">
       <h1>居家收納管家</h1>
@@ -279,7 +281,6 @@
   </div>
 
   <main>
-    <!-- 分頁 1：庫存與位置 -->
     <section id="tab-inventory" class="panel active">
       <div class="status-bar">
         <div>
@@ -305,10 +306,9 @@
       <div id="itemGrid" class="grid"></div>
     </section>
 
-    <!-- 分頁 2：領用紀錄 -->
     <section id="tab-logs" class="panel">
       <p class="help-text" style="margin-bottom: 12px;">
-        每次在卡片按 <strong>「－1 領用」</strong> 或「領用扣庫存」，都會寫入 Google 試算表的 <strong>領用紀錄</strong> 分頁，並自動算距上次領用天數。
+        每次在卡片按 <strong>「-1」</strong> 或「領用」，都會寫入 Google 試算表的 <strong>領用紀錄</strong> 分頁，並自動算距上次領用天數。
       </p>
       <div class="toolbar">
         <input type="text" id="logSearch" placeholder="搜尋領用物品名稱或備註..." oninput="renderLogs()" />
@@ -331,7 +331,6 @@
       </div>
     </section>
 
-    <!-- 分頁 3：歷史最低價比對 -->
     <section id="tab-history" class="panel">
       <p class="help-text" style="margin-bottom: 14px;">
         只要每次購買時「物品名稱」填寫一致，系統就會自動算出<strong>歷史最低價、最高價與平均單價</strong>。
@@ -357,7 +356,6 @@
       </div>
     </section>
 
-    <!-- 分頁 4：通路比價計算機 -->
     <section id="tab-compare" class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
         <p class="help-text" style="margin:0;">
@@ -372,7 +370,6 @@
       <div id="compareContainer"></div>
     </section>
 
-    <!-- 分頁 5：通路分析 -->
     <section id="tab-analytics" class="panel">
       <div class="summary-grid" id="analyticsStats"></div>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
@@ -400,7 +397,6 @@
     </section>
   </main>
 
-  <!-- 連線設定 Modal -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <h2>⚙️ 連線 Google 試算表</h2>
@@ -415,7 +411,6 @@
     </div>
   </div>
 
-  <!-- 領用扣庫存 Modal -->
   <div class="modal-backdrop" id="consumeModal">
     <div class="modal">
       <h2>📦 領用扣庫存（記日期算消耗）</h2>
@@ -443,7 +438,6 @@
     </div>
   </div>
 
-  <!-- 新增 / 編輯物品 Modal -->
   <div class="modal-backdrop" id="itemModal">
     <div class="modal">
       <h2 id="itemModalTitle">新增物品</h2>
@@ -485,7 +479,6 @@
     </div>
   </div>
 
-  <!-- 新增通路比價 Modal -->
   <div class="modal-backdrop" id="compareModal">
     <div class="modal">
       <h2>🛒 新增通路比價</h2>
@@ -664,16 +657,25 @@
     function updateFilters() {
       const spaceSel = document.getElementById('spaceFilter');
       const catSel = document.getElementById('catFilter');
-      const curSpace = spaceSel.value, curCat = catSel.value;
+      const curSpace = spaceSel ? spaceSel.value : '';
+      const curCat = catSel ? catSel.value : '';
       const spaces = [...new Set(items.map(i => i['空間']).filter(Boolean))];
       const cats = [...new Set(items.map(i => i['分類']).filter(Boolean))];
-      spaceSel.innerHTML = '<option value="">所有空間</option>' + spaces.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-      catSel.innerHTML = '<option value="">所有分類</option>' + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      spaceSel.value = curSpace; catSel.value = curCat;
+      if (spaceSel) {
+        spaceSel.innerHTML = '<option value="">所有空間</option>' + spaces.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        spaceSel.value = curSpace;
+      }
+      if (catSel) {
+        catSel.innerHTML = '<option value="">所有分類</option>' + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        catSel.value = curCat;
+      }
 
-      const stores = [...new Set([...items.map(i => i['備註']).filter(Boolean), ...compareList.map(c => c.store).filter(Boolean)])];
       const storeList = document.getElementById('storeSuggestions');
-if (storeList) storeList.innerHTML = stores.slice(0, 30).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+      if (storeList) {
+        const stores = [...new Set([...items.map(i => i['備註']).filter(Boolean), ...compareList.map(c => c.store).filter(Boolean)])];
+        storeList.innerHTML = stores.slice(0, 30).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+      }
+    }
 
     function buildPriceStats() {
       const stats = {};
